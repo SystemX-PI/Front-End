@@ -25,12 +25,18 @@ test("horário de baixa sem offset é tratado como UTC e apresentado no fuso do 
 });
 
 test("diálogo de baixa começa no cancelamento, recolhe com Escape e devolve o foco", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/admin/baixas?processo=7");
   const trigger = page.getByRole("button", { name: "Concluir baixa", exact: true });
   await expect(trigger).toBeEnabled();
   await trigger.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Concluir baixa do processo #7?" });
+  await expect.poll(async () => {
+    const box = await dialog.boundingBox();
+    if (!box) return Number.POSITIVE_INFINITY;
+    return Math.max(Math.abs(box.x + box.width / 2 - 375 / 2), Math.abs(box.y + box.height / 2 - 812 / 2));
+  }).toBeLessThanOrEqual(1);
   const cancel = dialog.getByRole("button", { name: "Cancelar" });
   await expect(cancel).toBeFocused();
   await page.keyboard.press("Tab");
