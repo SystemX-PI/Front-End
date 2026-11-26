@@ -14,6 +14,7 @@ import {
   Building2,
   CreditCard,
   LifeBuoy,
+  ChevronRight,
 } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
@@ -86,24 +87,29 @@ export default function AdminShell({
   </>;
 
   return (
-    <div className="app-shell admin-app-shell">
+    <div className="app-shell admin-app-shell system-panel">
       <a className="skip-link" href="#main-content">Ir para o conteúdo</a>
-      <aside className={`sidebar admin-sidebar ${menuOpen ? "menu-open" : ""}`}>
+      <button type="button" className="panel-drawer-backdrop" aria-label="Fechar navegação"
+        tabIndex={-1} hidden={!menuOpen} onClick={() => setMenuOpen(false)} />
+      <aside className={`sidebar admin-sidebar ${menuOpen ? "menu-open" : ""}`}
+        onKeyDown={event => {
+          if (event.key !== "Escape" || !menuOpen) return;
+          setMenuOpen(false);
+          event.currentTarget.querySelector<HTMLButtonElement>(".mobile-menu-toggle")?.focus();
+        }}>
         <div className="brand-row">
           <Link className="sidebar-brand-link" to="/admin/dashboard" aria-label="ConsorTech — visão geral" onClick={() => setMenuOpen(false)}>
             <BrandLogo compact />
-            <strong className="admin-brand-name">ConsorTech</strong>
+            <span className="panel-brand-copy">
+              <strong className="admin-brand-name">ConsorTech</strong>
+              <small>{isAdmin ? "Gestão da plataforma" : "Operação interna"}</small>
+            </span>
           </Link>
           <button className="mobile-menu-toggle" type="button" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(value => !value)}>
             {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
         </div>
-        <nav id="main-navigation" className="sidebar-nav" aria-label={isAdmin ? "Navegação administrativa" : "Navegação da operação"}
-          onKeyDown={event => {
-            if (event.key !== "Escape" || !menuOpen) return;
-            setMenuOpen(false);
-            event.currentTarget.closest("aside")?.querySelector<HTMLButtonElement>(".mobile-menu-toggle")?.focus();
-          }}>
+        <nav id="main-navigation" className="sidebar-nav" aria-label={isAdmin ? "Navegação administrativa" : "Navegação da operação"}>
           {(isAdmin ? platformNavigation : navigation).map(({ label, links }) => (
             <div className="admin-nav-group" key={label}>
               <p className="admin-section-label">{label}</p>
@@ -122,37 +128,33 @@ export default function AdminShell({
             </div>
           ))}
         </nav>
+        <div className="panel-admin-account">
+          {isAdmin ? <Link className="panel-account-identity" to="/app/perfil" aria-label="Meu perfil" onClick={() => setMenuOpen(false)}>
+            <span className="panel-account-avatar" aria-hidden="true"><UserRound size={18} /></span>
+            <span className="panel-account-copy"><strong>{email || "Administrador"}</strong><small>Administrador</small></span>
+          </Link> : <div className="panel-account-identity">
+            <span className="panel-account-avatar" aria-hidden="true"><UserRound size={18} /></span>
+            <span className="panel-account-copy"><strong>{email || "Usuário conectado"}</strong><small>Operação</small></span>
+          </div>}
+          <button className="panel-account-logout" type="button" onClick={() => void handleLogout()}
+            aria-label="Sair do sistema" title="Sair"><LogOut size={17} aria-hidden="true" /></button>
+        </div>
       </aside>
 
       <div className="app-column">
         <header className="topbar">
-          <div className="topbar-copy">
-            <div className="breadcrumb">
-              <span>ConsorTech</span>
-              <b>/</b>
-              <span>{isAdmin ? "Gestão da plataforma" : "Operação interna"}</span>
-            </div>
-            <h1>{title}</h1>
-            <p>{subtitle}</p>
+          <div className="breadcrumb">
+            <span>{isAdmin ? "Gestão da plataforma" : "Operação interna"}</span>
+            <ChevronRight size={14} aria-hidden="true" />
+            <strong aria-current="page">{title}</strong>
           </div>
-          <div className="user-chip">
-            <ThemeSwitcher />
-            {isAdmin && <Link to="/app/perfil" aria-label="Meu perfil" title="Meu perfil"><UserRound size={17} aria-hidden="true" /></Link>}
-            <span className="user-copy">
-              <strong>{email || "Usuário conectado"}</strong>
-              <small>{isAdmin ? "Administrador" : "Operação"}</small>
-            </span>
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              aria-label="Sair do sistema"
-              title="Sair"
-            >
-              <LogOut size={17} aria-hidden="true" />
-            </button>
-          </div>
+          <ThemeSwitcher />
         </header>
         <main id="main-content" className="integration-main admin-main" tabIndex={-1}>
+          <header className="panel-page-heading">
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </header>
           {children}
         </main>
       </div>
