@@ -1,4 +1,4 @@
-import { Mail, MessageCircle, RefreshCw, Search, Send } from "lucide-react";
+import { CheckCheck, Clock3, Info, TriangleAlert, Mail, MessageCircle, RefreshCw, Search, Send } from "lucide-react";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -124,7 +124,7 @@ export default function CommunicationQueue() {
         <div className="data-panel-heading">
           <div>
             <h3 id="notification-summary-title">Notificações no período</h3>
-            <p>Uma tentativa por canal. O aceite do provedor não confirma a entrega.</p>
+            <p>Cada canal registra sua própria tentativa de envio.</p>
           </div>
           <label className="field">
             <span>Período</span>
@@ -138,18 +138,20 @@ export default function CommunicationQueue() {
         {summary.error ? <ErrorState message={summary.error} retry={summary.refresh} /> : (
           <div className="notification-metrics" aria-busy={summary.loading}>
             {([
-              ["Tentativas", "total"],
-              ["Aceitas pelo provedor", "accepted"],
-              ["Pendentes", "pending"],
-              ["Falhas", "failed"],
-            ] as const).map(([label, key]) => (
-              <article key={key}>
+              ["Tentativas", "total", Send],
+              ["Aceitas pelo provedor", "accepted", CheckCheck],
+              ["Pendentes", "pending", Clock3],
+              ["Falhas", "failed", TriangleAlert],
+            ] as const).map(([label, key, Icon]) => (
+              <article key={key} className={`notification-count count-${key}`}>
+                <span className="notification-count-icon"><Icon size={18} aria-hidden="true"/></span>
                 <small>{label}</small>
                 <strong>{summary.loading ? "—" : summary.data?.[key]?.toLocaleString("pt-BR") ?? "—"}</strong>
               </article>
             ))}
           </div>
         )}
+        <p className="notification-delivery-note"><Info size={16} aria-hidden="true"/>O provedor pode aceitar a mensagem antes de ela chegar ao destinatário. A entrega ainda precisa de confirmação.</p>
       </section>
       <section className="panel data-panel">
         <div className="data-panel-heading">

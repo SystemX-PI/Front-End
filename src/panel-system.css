@@ -501,3 +501,40 @@
   .system-panel .panel-stat-label { font-size: 12px; }
   .system-panel .panel-stat-link { width: 40px; height: 40px; }
 }
+
+.system-panel .notification-summary {
+  padding: clamp(16px, 2vw, 28px);
+  display: grid;
+  gap: 18px;
+}
+.system-panel .notification-summary .data-panel-heading { margin: 0; }
+.system-panel .notification-summary .notification-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.system-panel .notification-metrics .notification-count {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 8px;
+  padding: 16px;
+  background: var(--panel-soft);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-control-radius);
+}
+.notification-count small { grid-area: 1 / 1; }
+.notification-count strong { grid-area: 2 / 1 / 3 / -1; font-variant-numeric: tabular-nums; }
+.notification-count-icon { grid-area: 1 / 2; color: var(--panel-blue); }
+.count-accepted .notification-count-icon { color: var(--panel-green); }
+.count-pending .notification-count-icon { color: var(--panel-amber); }
+.count-failed .notification-count-icon { color: var(--panel-red); }
+.system-panel .notification-delivery-note { display: flex; align-items: flex-start; gap: 8px; color: var(--panel-muted); font-size: 13px; line-height: 1.5; margin: 0; }
+.notification-delivery-note svg { flex-shrink: 0; margin-top: 2px; }
+@media (max-width: 1050px) {
+  .system-panel .notification-summary .notification-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .system-panel .notification-metrics .notification-count { grid-template-columns: 1fr; padding: 12px; }
+  .notification-count-icon, .notification-count small, .notification-count strong { grid-area: auto; }
+}
