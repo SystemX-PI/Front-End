@@ -38,6 +38,29 @@ function brandStyle({ primary, accent }: BrandColors): CSSProperties {
  } as CSSProperties;
 }
 function date(value: string | null) { return value ? new Date(value).toLocaleDateString("pt-BR") : "—"; }
+async function prepareBrandLogo(file: File): Promise<string> {
+ if (file.size > 1024 * 1024) throw new Error("O arquivo deve ter no máximo 1 MB.");
+ if (!["image/png", "image/jpeg", "image/webp", "image/svg+xml"].includes(file.type)) throw new Error("Use uma imagem PNG, SVG, JPG ou WebP.");
+ if (file.type === "image/svg+xml") {
+  const source = await file.text();
+  const svg = new DOMParser().parseFromString(source, "image/svg+xml");
+  if (svg.querySelector("parsererror,script,foreignObject") || [...svg.querySelectorAll("*")].some(el => [...el.attributes].some(attr => /^on/i.test(attr.name) || (/href$/i.test(attr.name) && attr.value.trim() && !attr.value.trim().startsWith("#"))))) throw new Error("O SVG contém conteúdo externo ou não permitido.");
+ }
+ const url = URL.createObjectURL(file);
+ try {
+  const image = new Image(); image.src = url; await image.decode();
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error("Não foi possível ler a imagem.");
+  let scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+  for (let attempt = 0; attempt < 9; attempt++) {
+   const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+   const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Não foi possível processar a imagem."); ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+   const result = canvas.toDataURL("image/webp", Math.max(.52, .9 - attempt * .05));
+   if ((result.startsWith("data:image/webp;base64,") || result.startsWith("data:image/png;base64,")) && result.length <= 360000) return result;
+   scale *= .82;
+  }
+  throw new Error("Não foi possível reduzir a imagem para o limite permitido.");
+ } finally { URL.revokeObjectURL(url); }
+}
 export function Empty({ icon, title, description, children }: { icon: ReactNode; title: string; description: string; children?: ReactNode }) {
  return <div className="saas-empty"><span>{icon}</span><h3>{title}</h3><p>{description}</p>{children}</div>;
 }
@@ -171,19 +194,18 @@ function Brand({ context, accountId, colors, onSaved }: {
  const busy = saving || readingLogo;
  const dirty = draft.name !== saved.name || draft.logo !== saved.logo || draft.primary.toLowerCase() !== saved.primary.toLowerCase() || draft.accent.toLowerCase() !== saved.accent.toLowerCase();
 
- function upload(file: File | undefined) {
+ async function upload(file: File | undefined) {
   if (!file) return;
-  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 280000) {
-   setError("Envie um PNG, JPG ou WebP de até 280 KB.");
-   return;
-  }
   setError("");
   setReadingLogo(true);
-  const reader = new FileReader();
-  reader.onload = () => setDraft(current => ({ ...current, logo: String(reader.result) }));
-  reader.onerror = () => setError("Não foi possível ler a imagem. Escolha outro arquivo.");
-  reader.onloadend = () => setReadingLogo(false);
-  reader.readAsDataURL(file);
+  try {
+   const logo = await prepareBrandLogo(file);
+   setDraft(current => ({ ...current, logo }));
+  } catch (error) {
+   setError(error instanceof Error ? error.message : "Não foi possível processar a imagem.");
+  } finally {
+   setReadingLogo(false);
+  }
  }
 
  async function save(event: FormEvent<HTMLFormElement>) {
@@ -235,7 +257,7 @@ function Brand({ context, accountId, colors, onSaved }: {
      <div className="brand-controls-heading"><div><span className="saas-eyebrow">PERSONALIZAÇÃO</span><h2>Edite sua marca</h2><p>Mude os campos e veja o resultado ao vivo.</p></div><Palette size={22}/></div>
      <fieldset className="saas-form brand-editor-fields" disabled={busy}>
       <label>Nome da marca<input required maxLength={120} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })}/></label>
-      <div className="brand-logo-control"><label>Logo da empresa<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => { upload(event.target.files?.[0]); event.target.value = ""; }}/></label><small>PNG, JPG ou WebP de até 280 KB.</small>{draft.logo && <button className="text-button" type="button" onClick={() => setDraft({ ...draft, logo: "" })}>Remover logo</button>}</div>
+      <div className="brand-logo-control"><label>Logo da empresa<input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }}/></label><small>PNG, SVG, JPG ou WebP de até 1 MB; a imagem é ajustada antes de salvar.</small>{draft.logo && <button className="text-button" type="button" onClick={() => setDraft({ ...draft, logo: "" })}>Remover logo</button>}</div>
       <div className="color-fields">
        <label className="brand-color-field"><span><strong>Cor principal</strong><code>{draft.primary}</code></span><input type="color" aria-label="Cor principal" value={draft.primary} onChange={event => setDraft({ ...draft, primary: event.target.value })}/></label>
        <label className="brand-color-field"><span><strong>Cor de destaque</strong><code>{draft.accent}</code></span><input type="color" aria-label="Cor de destaque" value={draft.accent} onChange={event => setDraft({ ...draft, accent: event.target.value })}/></label>
