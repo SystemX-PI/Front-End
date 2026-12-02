@@ -507,6 +507,63 @@
   display: grid;
   gap: 18px;
 }
+
+/* Responsive containment: prevent admin panels, headers and tables from
+   widening the page when content contains long names, emails or actions. */
+.system-panel,
+.system-panel > .app-column,
+.system-panel .admin-main,
+.system-panel .admin-main > *,
+.system-panel .panel,
+.system-panel .data-panel,
+.system-panel .table-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+.system-panel { width: 100%; overflow-x: clip; }
+.system-panel .admin-main { overflow-x: clip; }
+.system-panel :is(.panel, .data-panel, .panel-card, .panel-detail-list) :is(p, a, strong, small, dd, dt, span) {
+  overflow-wrap: anywhere;
+}
+.system-panel .panel-directory-toolbar { min-width: 0; flex-wrap: wrap; }
+.system-panel .panel-directory-toolbar > * { min-width: 0; }
+.system-panel .panel-search > span { max-width: 100%; }
+.system-panel .admin-table { table-layout: fixed; }
+.system-panel .admin-table :is(th, td) { min-width: 0; overflow-wrap: anywhere; }
+.system-panel .panel-company-cell { min-width: 0; }
+.system-panel .panel-company-cell > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.system-panel .panel-action-link { max-width: 100%; white-space: normal; }
+.system-panel :is(.panel-page-actions, .form-actions, .split-actions, .pagination) { min-width: 0; flex-wrap: wrap; }
+.system-panel :is(input, select, textarea, button) { max-width: 100%; }
+
+@media (max-width: 900px) {
+  .system-panel.admin-app-shell { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .system-panel > .admin-sidebar { grid-column: 1; grid-row: 1; width: 100%; max-width: 100%; }
+  .system-panel > .app-column { grid-column: 1; grid-row: 2; width: 100%; }
+  .system-panel .topbar { min-width: 0; flex-wrap: wrap; align-items: center; }
+  .system-panel .topbar-copy { flex: 1 1 220px; min-width: 0; }
+  .system-panel .topbar-copy > p { max-width: 100%; overflow-wrap: anywhere; }
+  .system-panel .user-chip { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  .system-panel .admin-main { padding-inline: clamp(12px, 3vw, 24px); }
+}
+@media (max-width: 600px) {
+  .system-panel .admin-main { padding-inline: 12px; }
+  .system-panel .topbar { gap: 10px; }
+  .system-panel .topbar-copy { flex-basis: 100%; }
+  .system-panel .user-chip { justify-content: flex-start; }
+  .system-panel .user-copy { min-width: 0; max-width: min(46vw, 180px); }
+  .system-panel .user-copy :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .system-panel .admin-table-cards tbody td { grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); }
+  .system-panel .panel-company-table td[data-label="Equipe e canais"] .panel-cell-note { min-width: 0; }
+  .system-panel .admin-table-cards :is(.panel-action-link, .button) { justify-self: start; }
+}
+@media (max-width: 380px) {
+  .system-panel .admin-main { padding-inline: 8px; }
+  .system-panel .admin-table-cards tbody tr { padding-inline: 8px; }
+  .system-panel .admin-table-cards tbody td { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .system-panel .admin-table-cards tbody td[data-label]::before { font-size: 10px; }
+  .system-panel .user-copy { max-width: 38vw; }
+}
 .system-panel .notification-summary .data-panel-heading { margin: 0; }
 .system-panel .notification-summary .notification-metrics {
   display: grid;
