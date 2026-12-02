@@ -9,6 +9,7 @@ import "./index.css";
 import "./design-system.css";
 import "./auth-entry.css";
 import App from "./App";
+import "./panel-system.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

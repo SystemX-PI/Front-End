@@ -19,6 +19,9 @@ test("administrador gerencia empresas sem menu operacional em desktop e mobile",
  await page.goto("/app");
  await expect(page).toHaveURL(/admin\/dashboard$/);
  await expect(page.getByRole("heading", { name: "Visão geral" })).toBeVisible();
+ await expect(page.getByLabel("Empresas ativas na carteira")).toHaveAttribute("value", "1");
+ await expect(page.locator(".panel-portfolio")).toHaveCSS("background-color", "rgb(20, 33, 61)");
+ await expect(page.locator(".admin-sidebar")).toHaveCSS("background-color", "rgb(20, 33, 61)");
  const navigation = page.getByRole("navigation", { name: "Navegação administrativa" });
  for (const label of ["Contemplados", "Baixas pendentes", "Disparo manual", "Meu espaço"]) {
   await expect(navigation.getByRole("link", { name: label, exact: true })).toHaveCount(0);
@@ -27,7 +30,12 @@ test("administrador gerencia empresas sem menu operacional em desktop e mobile",
  await expect(page.getByRole("link", { name: "Ver detalhes de Aurora" })).toHaveAttribute("href", "/admin/empresas/7");
  await page.setViewportSize({width: 360, height: 800});
  await page.getByRole("button", {name:"Abrir menu"}).click();
- await navigation.getByRole("link", {name:"Empresas clientes"}).focus();
+ const currentLink = navigation.getByRole("link", {name:"Empresas clientes"});
+ await expect(currentLink).toHaveAttribute("aria-current", "page");
+ await page.keyboard.press("Tab");
+ await page.keyboard.press("Tab");
+ await expect(currentLink).toBeFocused();
+ await expect(currentLink).toHaveCSS("outline-style", "solid");
  await page.keyboard.press("Escape");
  await expect(page.getByRole("button", {name:"Abrir menu"})).toBeFocused();
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
@@ -99,7 +107,7 @@ test("a prévia da marca fica acima dos campos e só aplica ao salvar", async ({
  await expect(page.locator(".workspace-sidebar .workspace-brand")).toContainText("Nova Marca");
  expect(saved).toMatchObject({ name: "Nova Marca", logo: "data:image/png;base64,bG9nbw==", primary: "#142d54", accent: "#8fc8ff" });
  await page.goto("/app");
- await expect(page.locator(".overview-intro")).toBeVisible();
+ await expect(page.getByRole("heading", { name: "Visão geral", exact: true })).toBeVisible();
  await expect(page.locator(".workspace")).toHaveCSS("--tenant-accent", "#8fc8ff");
  await expect(menu).not.toHaveCSS("background-image", oldMenu);
  await expect(topbar).not.toHaveCSS("background-color", oldTopbar);

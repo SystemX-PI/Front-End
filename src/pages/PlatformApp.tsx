@@ -84,9 +84,9 @@ export default function PlatformApp() {
   } : current);
  }
  async function signOut() { try {await logout();}catch {notify("Sessão encerrada neste dispositivo.","info");} navigate("/login",{replace:true}); }
- return <div className={customBrand ? "workspace has-custom-brand" : "workspace"} style={style}><a className="skip-link" href="#workspace-content">Pular para o conteúdo</a>
-  <button className="workspace-drawer-backdrop" aria-label="Fechar navegação" hidden={!menu} onClick={()=>setMenu(false)}/>
-  <aside className={`workspace-sidebar ${menu?"is-open":""}`}><Link className="workspace-brand" to={admin ? "/admin/dashboard" : href()}>{account?.logo?<img src={account.logo} alt={account.brandName}/>:<BrandLogo compact/>}<strong>{account?.brandName || "ConsorTech"}</strong></Link><button className="workspace-menu" aria-label={menu?"Fechar menu":"Abrir menu"} aria-expanded={menu} aria-controls="workspace-navigation" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
+ return <div className={customBrand ? "workspace system-panel has-custom-brand" : "workspace system-panel"} style={style}><a className="skip-link" href="#workspace-content">Pular para o conteúdo</a>
+  <button className="workspace-drawer-backdrop" tabIndex={-1} aria-label="Fechar navegação" hidden={!menu} onClick={()=>setMenu(false)}/>
+  <aside className={`workspace-sidebar ${menu?"is-open":""}`}><Link className="workspace-brand" to={admin ? "/admin/dashboard" : href()}>{account?.logo?<img src={account.logo} alt={account.brandName}/>:<BrandLogo compact/>}<span className="panel-brand-copy"><strong>{account?.brandName || "ConsorTech"}</strong><small>{admin ? "Gestão da plataforma" : "Espaço da empresa"}</small></span></Link><button className="workspace-menu" aria-label={menu?"Fechar menu":"Abrir menu"} aria-expanded={menu} aria-controls="workspace-navigation" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
    <nav id="workspace-navigation" aria-label="Navegação principal" onClick={()=>setMenu(false)}
     onKeyDown={event => {
      if (event.key !== "Escape" || !menu) return;
@@ -121,9 +121,8 @@ export default function PlatformApp() {
     </>}
    </nav><div className="workspace-account"><Link to={href("/perfil")} className="sidebar-profile" onClick={()=>setMenu(false)}><span className="sidebar-avatar">{context.photo?<img src={context.photo} alt={`Foto de ${context.name}`}/>:<UserRound size={20}/>}</span><span><strong>{context.name}</strong><small>{admin?"Administrador":context.role==="CLIENTE"?"Titular da conta":"Equipe"}</small></span></Link><div className="sidebar-account-actions"><Link to={href("/perfil")} onClick={()=>setMenu(false)}><UserRound size={15}/>Meu perfil</Link><button type="button" onClick={()=>void signOut()}><LogOut size={15}/>Sair</button></div></div>
   </aside>
-  <div className="workspace-column"><header className="workspace-topbar"><div className="workspace-breadcrumb">{account?<Link to={href()}>{account.brandName}</Link>:<span>Plataforma</span>}<ChevronRight size={14}/>{["whatsapp","gmail"].includes(section)&&<><Link to={href("/integracoes")}>Integrações</Link><ChevronRight size={14}/></>}<strong>{title}</strong></div><div className="workspace-profile"><ThemeSwitcher/></div></header>
+  <div className="workspace-column"><header className="workspace-topbar"><div className="workspace-breadcrumb">{account?<Link to={href()}>{account.brandName}</Link>:<span>Plataforma</span>}<ChevronRight size={14}/>{["whatsapp","gmail"].includes(section)&&<><Link to={href("/integracoes")}>Integrações</Link><ChevronRight size={14}/></>}<strong aria-current="page">{title}</strong></div><div className="workspace-profile"><ThemeSwitcher/></div></header>
    <main className="workspace-main" id="workspace-content" tabIndex={-1}>
-    {section==="overview"&&account&&<div className={`trial-strip ${!context.active?"expired":""}`}><span><span className="connection-dot"/>{account.suspended?"Conta suspensa":planFor(context).tier==="PRO"?`Assinatura ativa até ${date(account.paidUntil)}${context.subscription?.billingProvider==="STRIPE"?" · Stripe":context.simulationEnabled?" · simulação":""}`:context.active?`Seu teste gratuito termina em ${date(account.trialEndsAt)}. Aproveite seu espaço.`:"Seus três dias gratuitos terminaram. Ative a assinatura para continuar."}</span>{manager&&<Link to={href("/assinatura")}>Ver assinatura <ArrowRight size={15}/></Link>}</div>}
     {!manager&&["widget","marca","assinatura","upgrade","contemplados","baixas","comunicacao","disparo-manual","cadastros","historico","espaco","canais"].includes(section)?<section className="saas-panel"><h1>Acesso restrito</h1><p role="alert">Esta configuração está disponível para o titular da conta.</p><Link to={href("/integracoes")}>Voltar às integrações</Link></section>:section==="perfil"?<ProfileSettings context={context} reload={load}/>:section==="upgrade"&&manager?<PlanUpgrade context={context} accountId={accountId} reload={load}/>:section==="whatsapp"?<PlatformWhatsApp context={context} accountId={accountId} reload={load}/>:section==="gmail"?<Mailboxes context={context} accountId={accountId} reload={load}/>:section==="widget"?<PartnerWidget context={context} accountId={accountId}/>:section==="equipe"?<Team context={context} accountId={accountId} reload={load}/>:section==="marca"&&manager?<Brand key={location.key} context={context} accountId={accountId} colors={savedColors} onSaved={applySavedBrand}/>:section==="assinatura"&&manager?<Subscription context={context} accountId={accountId} reload={load}/>:section==="contemplados"?<Contemplated/>
     :section==="baixas"?<Closures/>
     :section==="comunicacao"?<Communication/>
@@ -132,7 +131,7 @@ export default function PlatformApp() {
     :section==="historico"?<Audit tenant/>
     :section==="espaco"?<CompanySpace context={context}/>
     :["integracoes","canais"].includes(section)?<Integrations context={context} href={href}/>
-    :<>{context.role==="CLIENTE" && <CompanyIndicators/>}<Overview context={context} href={href}/></>}
+    :<Overview context={context} href={href}/>}
    </main><footer className="workspace-footer"><span>{account?.brandName || "ConsorTech"}</span><span>Seu espaço de trabalho, conectado.</span></footer>
   </div>
  </div>;
@@ -140,6 +139,7 @@ export default function PlatformApp() {
 function Overview({context:c,href}:{context:Context;href:(path?:string)=>string}) {
  const plan=planFor(c);
  const owner=c.role==="CLIENTE"||c.role==="ADMINISTRADOR";
+ const account=c.account;
  const steps=[
   {done:c.instances.length>0,label:"Cadastre seu primeiro WhatsApp",detail:"Adicione um número e conecte seu celular.",path:"/whatsapp"},
   {done:c.mailboxes.length>0,label:"Configure seu remetente Gmail",detail:"Verifique a conta que sua empresa vai utilizar.",path:"/gmail"},
@@ -154,10 +154,15 @@ function Overview({context:c,href}:{context:Context;href:(path?:string)=>string}
   {icon:owner?Palette:UserRound,label:owner?"Sua marca":"Meu perfil",detail:owner?"Logo, nome e cores":"Seu nome e sua foto",path:owner?"/marca":"/perfil",tone:"orange"},
  ];
  return <>
-  <section className="workspace-heading overview-intro" aria-labelledby="overview-title">
-   <div className="overview-intro-copy"><span className="saas-eyebrow"><Sparkles size={14} aria-hidden="true"/> SEU ESPAÇO DE TRABALHO</span><h1 id="overview-title">Sua operação,<br/><em>mais conectada.</em></h1><p>Bem-vindo à {c.account?.brandName || "sua empresa"}. Seus canais, sua equipe e os próximos passos, em um só lugar.</p><Link className="saas-button primary" to={href("/integracoes")}>Gerenciar meus canais <ArrowRight size={17}/></Link></div>
-   <div className="overview-plan-summary"><span className="overview-plan-icon"><PlugZap size={25} aria-hidden="true"/></span><small>SEU PLANO ATUAL</small><strong>{plan.tier==="PRO"?"Profissional":"Teste gratuito"}</strong><p>{plan.whatsappLimit} {plan.whatsappLimit===1?"WhatsApp":"WhatsApps"} <span aria-hidden="true">·</span> {plan.gmailLimit} {plan.gmailLimit===1?"Gmail":"Gmails"}</p>{owner?<Link to={href("/assinatura")}>Acompanhar assinatura <ArrowRight size={14}/></Link>:<span className="overview-plan-note">Conexões compartilhadas com sua equipe</span>}</div>
+  <section className="workspace-heading panel-page-heading company-overview-heading" aria-labelledby="overview-title">
+    <div>
+      <h1 id="overview-title">Visão geral</h1>
+      <p>Acompanhe os processos, os canais e a equipe de {c.account?.brandName || "sua empresa"}.</p>
+    </div>
+    <Link className="saas-button primary" to={href(owner ? "/canais" : "/integracoes")}><PlugZap size={17} aria-hidden="true"/>Gerenciar canais</Link>
   </section>
+    {account&&<div className={`trial-strip ${!c.active?"expired":""}`}><span><span className="connection-dot"/>{account.suspended?"Conta suspensa":plan.tier==="PRO"?`Assinatura ativa até ${date(account.paidUntil)}${c.subscription?.billingProvider==="STRIPE"?" · Stripe":c.simulationEnabled?" · simulação":""}`:c.active?`Seu teste gratuito termina em ${date(account.trialEndsAt)}. Aproveite seu espaço.`:"Seus três dias gratuitos terminaram. Ative a assinatura para continuar."}</span>{owner&&<Link to={href("/assinatura")}>Ver assinatura <ArrowRight size={15}/></Link>}</div>}
+  {c.role === "CLIENTE" && <CompanyIndicators/>}
   <div className="saas-metrics three overview-metrics">
    {[{icon:MessageCircle,label:"WhatsApps cadastrados",value:c.instances.length,detail:`de ${plan.whatsappLimit} ${plan.whatsappLimit===1?"vaga no plano":"vagas no plano"}`,tone:"green"},{icon:Mail,label:"Gmails verificados",value:c.mailboxes.length,detail:`de ${plan.gmailLimit} ${plan.gmailLimit===1?"vaga no plano":"vagas no plano"}`,tone:"blue"},{icon:Users,label:"Pessoas da equipe",value:c.users.length,detail:"usuários cadastrados neste espaço",tone:"purple"}].map(({icon:Icon,label,value,detail,tone})=><article key={label}><div className="overview-metric-head"><small>{label}</small><span className={`channel-icon ${tone}`}><Icon size={20} aria-hidden="true"/></span></div><strong>{value}</strong><p>{detail}</p></article>)}
   </div>

@@ -60,11 +60,12 @@ test("titular, equipe, administrador e beneficiário mantêm papéis e escopos",
   await expect(page.getByRole("heading", { name: "Visão geral" })).toBeVisible();
   expect((await request.get("/api/platform/clients", { headers: await auth(page) })).status()).toBe(200);
   const adminHeaders = await auth(page);
-  await page.getByRole("link", { name: "Empresas clientes" }).click();
+  const administration = page.getByRole("navigation", { name: "Navegação administrativa" });
+  await administration.getByRole("link", { name: "Empresas clientes" }).click();
   await page.getByRole("link", { name: "Ver detalhes de Empresa E2E A" }).click();
   await expect(page.getByRole("heading", { name: "Usuários associados" })).toBeVisible();
   await expect(page.getByText("Equipe A", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Planos e assinaturas" }).click();
+  await administration.getByRole("link", { name: "Planos e assinaturas" }).click();
   await expect(page.getByRole("heading", { name: "Eventos recentes do Stripe" })).toBeVisible();
   expect((await request.get("/api/platform/clients/billing-events", { headers: adminHeaders })).status()).toBe(200);
   await page.evaluate(() => localStorage.clear());

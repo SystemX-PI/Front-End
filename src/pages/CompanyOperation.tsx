@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { ArrowDownToLine, BellRing, ClipboardList, TriangleAlert } from "lucide-react";
 import AdminShell from "../components/AdminShell";
+import PanelMetrics from "../components/PanelMetrics";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { EmptyState, ErrorState, Pagination, Skeleton } from "../components/DataUi";
 import OperationHistory from "../components/OperationHistory";
@@ -23,16 +25,14 @@ const loadMetrics = async (signal: AbortSignal) => {
 
 export function CompanyIndicators() {
   const result = useResource(loadMetrics);
-  return <section className="saas-panel" aria-labelledby="company-operation-title">
-    <h2 id="company-operation-title">Operação da empresa</h2>
-    {result.loading ? <Skeleton /> : result.error ? <ErrorState message={result.error} retry={result.refresh} /> : result.data && <div className="saas-metrics">
-      {[
-        { title: "Contemplados", href: "/app/contemplados", value: result.data.processes },
-        { title: "Baixas pendentes", href: "/app/baixas", value: result.data.closures },
-        { title: "Comunicações pendentes", href: "/app/comunicacao", value: result.data.pending },
-        { title: "Alertas de envio", href: "/app/comunicacao", value: result.data.failed },
-      ].map(item => <article key={item.title}><Link to={item.href}>{item.title}</Link><strong>{item.value}</strong></article>)}
-    </div>}
+  return <section className="company-indicators" aria-labelledby="company-operation-title">
+    <div className="panel-section-title"><div><h2 id="company-operation-title">Operação da empresa</h2><p>Processos e comunicações da sua conta.</p></div></div>
+    {result.loading ? <Skeleton /> : result.error ? <ErrorState message={result.error} retry={result.refresh} /> : result.data && <PanelMetrics items={[
+      { label: "Contemplados", href: "/app/contemplados", value: result.data.processes, icon: ClipboardList },
+      { label: "Baixas pendentes", href: "/app/baixas", value: result.data.closures, icon: ArrowDownToLine, tone: "amber" },
+      { label: "Comunicações pendentes", href: "/app/comunicacao", value: result.data.pending, icon: BellRing },
+      { label: "Alertas de envio", href: "/app/comunicacao", value: result.data.failed, icon: TriangleAlert, tone: "slate" },
+    ]}/>}
   </section>;
 }
 
@@ -48,7 +48,11 @@ export function CompanyRecords() {
     <section className="panel data-panel">
       <label className="field">Buscar nome ou e-mail<input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/></label>
       {resource.loading ? <Skeleton /> : resource.error ? <ErrorState message={resource.error} retry={resource.refresh} /> : resource.data?.items.length ? <>
-        <ul>{resource.data.items.map(person => <li key={person.id}><strong>{person.nome}</strong> · {person.email} · {person.ativo ? "Ativo" : "Inativo"}</li>)}</ul>
+        <ul className="panel-detail-list">{resource.data.items.map(person => <li key={person.id}>
+          <span className="panel-company-avatar" aria-hidden="true">{person.nome.slice(0, 2).toUpperCase()}</span>
+          <span><strong>{person.nome}</strong><small>{person.email}</small></span>
+          <span className={`panel-status is-${person.ativo ? "green" : "amber"}`}>{person.ativo ? "Ativo" : "Inativo"}</span>
+        </li>)}</ul>
         <Pagination page={page} size={20} total={resource.data.total} onChange={setPage}/>
       </> : <EmptyState title="Nenhum cadastro disponível" description="Registros vinculados à sua empresa aparecem aqui."/>}
     </section>
@@ -58,8 +62,12 @@ export function CompanyRecords() {
 export function CompanySpace({ context }: { context: Context }) {
   return <AdminShell title="Meu espaço" subtitle="Dados, acessos e preferências da sua empresa">
     <section className="panel data-panel"><h2>Dados da empresa</h2>
-      <dl><dt>Empresa</dt><dd>{context.account?.nome}</dd><dt>Titular</dt><dd>{context.name} · {context.email}</dd>
-        <dt>Cadastro</dt><dd>{formatDate(context.account?.createdAt)}</dd><dt>Plano</dt><dd>{context.subscription?.tier === "PRO" ? "Profissional" : "Teste gratuito"}</dd></dl>
+      <dl className="panel-definition-list">
+        <div><dt>Empresa</dt><dd>{context.account?.nome}</dd></div>
+        <div><dt>Titular</dt><dd>{context.name} · {context.email}</dd></div>
+        <div><dt>Cadastro</dt><dd>{formatDate(context.account?.createdAt)}</dd></div>
+        <div><dt>Plano</dt><dd>{context.subscription?.tier === "PRO" ? "Profissional" : "Teste gratuito"}</dd></div>
+      </dl>
       <div className="split-actions"><Link to="/app/perfil">Meu perfil</Link><Link to="/app/marca">Sua marca</Link><Link to="/app/assinatura">Assinatura</Link></div>
     </section>
   </AdminShell>;
@@ -154,9 +162,16 @@ export function CompanyProcesses() {
       </select></label>
     </div>
     {processes.loading ? <Skeleton /> : processes.error ? <ErrorState message={processes.error} retry={processes.refresh}/> : processes.data?.items.length ? <>
-      <ul>{processes.data.items.map(process => <li key={process.id}>
-        <Link to={`/app/contemplados?processo=${process.id}`}>Processo #{process.id}</Link> · {readable(process.status)} · {formatDate(process.criadoEm)}
-      </li>)}</ul>
+      <div className="table-scroll">
+        <table className="admin-table admin-table-cards panel-company-table">
+          <thead><tr><th scope="col">Processo</th><th scope="col">Etapa</th><th scope="col">Cadastro</th></tr></thead>
+          <tbody>{processes.data.items.map(process => <tr key={process.id}>
+            <td data-label="Processo"><Link className="panel-action-link" to={`/app/contemplados?processo=${process.id}`}>Processo #{process.id}</Link></td>
+            <td data-label="Etapa"><span className="panel-status is-blue">{readable(process.status)}</span></td>
+            <td data-label="Cadastro">{formatDate(process.criadoEm)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
       <Pagination page={page} size={20} total={processes.data.total} onChange={setPage}/>
     </> : <EmptyState title="Nenhum processo encontrado" description="Ajuste a busca ou aguarde uma contemplação vinculada à empresa."/>}
   </section>;
