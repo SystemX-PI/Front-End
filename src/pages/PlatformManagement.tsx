@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Activity, ArrowLeft, ArrowRight, Bell, Building2, CheckCircle2, CreditCard, Mail,
   MessageCircle, Plus, Search, Users, Wallet } from "lucide-react";
 import PanelMetrics from "../components/PanelMetrics";
+import DemoAnalytics from "../components/DemoAnalytics";
 import AdminShell from "../components/AdminShell";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { EmptyState, ErrorState, Pagination, Skeleton } from "../components/DataUi";
@@ -70,6 +71,7 @@ export function PlatformOverview() {
         </div>
       </section>
     </>}</Result>
+    <DemoAnalytics />
   </AdminShell>;
 }
 

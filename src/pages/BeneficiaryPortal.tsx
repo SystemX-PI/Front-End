@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/BrandLogo";
 import ThemeSwitcher from "../components/ThemeSwitcher";
@@ -7,6 +7,7 @@ import { logout } from "../services/auth";
 import { backend, type ProcessStatus } from "../services/backend";
 import { useResource } from "../hooks/useResource";
 import { formatDate, readable } from "../services/format";
+import { platformRequest, type Context } from "../services/platform";
 
 const nextSteps: Record<ProcessStatus, string> = {
   CONTEMPLADO: "Aguarde o primeiro contato da equipe.",
@@ -30,14 +31,25 @@ export default function BeneficiaryPortal() {
   const list = useResource(load);
   const items = list.data?.items ?? [];
   const selected = items.some(process => process.id === selectedId) ? selectedId : items[0]?.id ?? null;
+  const [brand, setBrand] = useState<Context["account"]>(null);
+  useEffect(() => {
+    let current = true;
+    void platformRequest<Context>("/context", null).then(value => { if (current) setBrand(value.account); }).catch(() => {});
+    return () => { current = false; };
+  }, []);
+  const brandStyle = brand ? {
+    "--tenant-primary": brand.primaryColor,
+    "--tenant-accent": brand.accentColor,
+    "--tenant-on-primary": foreground(brand.primaryColor),
+  } as CSSProperties : undefined;
   const loadDetail = useCallback((signal: AbortSignal) => selected === null ? Promise.resolve(null) : backend.portal.get(selected, signal), [selected]);
   const detail = useResource(loadDetail);
   async function leave() {
     try { await logout(); navigate("/login", { replace: true }); }
     catch (e) { navigate("/login", { replace: true, state: { logoutWarning: e instanceof Error ? e.message : "Falha ao encerrar sessao." } }); }
   }
-  return <div className="portal-page">
-    <header className="portal-header"><Link className="portal-brand" to="/portal" aria-label="ConsorTech — meus processos"><BrandLogo compact /><span>Portal do Cliente</span></Link><span>{localStorage.getItem("userEmail")}</span><ThemeSwitcher /><button className="button secondary" onClick={() => void leave()}>Sair</button></header>
+  return <div className="portal-page" style={brandStyle}>
+    <header className="portal-header"><Link className="portal-brand" to="/portal" aria-label={`${brand?.brandName || "ConsorTech"} — meus processos`}>{brand?.logo?<img className="portal-brand-logo" src={brand.logo} alt={brand.brandName}/>:<BrandLogo compact />}<span>{brand?.brandName || "Portal do Cliente"}</span></Link><span>{localStorage.getItem("userEmail")}</span><ThemeSwitcher /><button className="button secondary" onClick={() => void leave()}>Sair</button></header>
     <main className="portal-content">
       <section className="portal-hero"><h1>Meus processos</h1><p>Acompanhe os processos vinculados à sua conta.</p></section>
       {list.error && <InlineFeedback kind="error" message={list.error} />}
@@ -56,3 +68,5 @@ export default function BeneficiaryPortal() {
     </main>
   </div>;
 }
+
+function foreground(hex: string) { const n=parseInt(hex.slice(1),16); return (((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000)>155 ? "#10213d" : "#ffffff"; }
