@@ -2304,7 +2304,7 @@ button:disabled:hover {
 
 .portal-page {
   min-height: 100vh;
-  background: #f3f6fa;
+  background: color-mix(in srgb, var(--tenant-primary, #315fe8) 3%, #f3f6fa);
   color: #172235;
 }
 
@@ -2314,7 +2314,7 @@ button:disabled:hover {
   gap: 1.5rem;
   min-height: 76px;
   padding: 0.75rem clamp(1rem, 4vw, 3.5rem);
-  border-bottom: 1px solid #e0e7ef;
+  border-bottom: 1px solid color-mix(in srgb, var(--tenant-accent, #35cda0) 18%, #e0e7ef);
   background: #fff;
 }
 
@@ -2323,8 +2323,16 @@ button:disabled:hover {
   align-items: center;
   gap: 0.7rem;
   margin-right: auto;
-  color: #172235;
+  color: var(--tenant-primary, #172235);
   font-weight: 800;
+}
+
+.portal-brand-logo {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  object-fit: contain;
 }
 
 .portal-brand .brand-mark-group {
