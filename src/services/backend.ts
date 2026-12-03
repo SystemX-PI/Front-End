@@ -249,9 +249,9 @@ export const backend = {
   operation: {
     closures: (page:number,q:string,status: 'EM_PROCESSO_DE_BAIXA' | 'FINALIZADO',signal?:AbortSignal) => apiRequest<PageResponse<ProcessResponse>>('/api/processos-contemplacao/pagina?'+new URLSearchParams({page:String(page),size:'20',q,status}),{signal}),
     history: (id:number,page:number,signal?:AbortSignal) => apiRequest<PageResponse<OperationEvent>>('/api/integracoes/processos/'+id+'/comunicacoes/historico?page='+page+'&size=20',{signal}),
-    audit: (page:number,q:string,acao:string,data:string,signal?:AbortSignal, options?: { companyId?: number; tenant?: boolean }) =>
+    audit: (page:number,q:string,acao:string,data:string,signal?:AbortSignal, options?: { companyId?: number; tenant?: boolean; size?: number }) =>
       apiRequest<PageResponse<OperationEvent>>((options?.tenant ? "/api/platform/operation/history?" : "/api/auditoria/pagina?") +
-        new URLSearchParams({page:String(page),size:'20',q,acao,...(data ? {data} : {}),
+        new URLSearchParams({page:String(page),size:String(options?.size ?? 20),q,acao,...(data ? {data} : {}),
           ...(options?.companyId ? { contaId: String(options.companyId) } : {})}), {signal}),
   },
   processes: {
